@@ -1,225 +1,229 @@
-# BreatheEasy — Revised (Physics-first) Project Description
-
-Below is your original project description **rewritten** to use a physics-first pipeline: **GraphCast (or another high-res weather foundation model) + CAMS PM2.5 + fire emissions** as the baseline, with a **lightweight ML corrector** on top. This keeps everything hackathon-friendly (fast to prototype), maximizes forecast skill, and keeps your alert / dashboard UX exactly as you wanted.
+# BreatheEasy — Hyperlocal Air Quality Forecaster (Physics-first baseline + Lightweight Local Corrector) + Community Alert System
 
 ---
 
-# Project Title
+## Problem & Solution (revised)
 
-**BreatheEasy — Hyperlocal Air Quality Forecaster (Physics-driven baseline + lightweight local corrector) + Community Alert System**
+**Problem:** Air pollution in Indian cities is a major health crisis. Many forecasts are too coarse (region/city-level) or fail to capture short-term spikes (stubble burning, inversion nights), and they rarely deliver personalized, actionable alerts for vulnerable people.
 
----
-
-# Problem & Solution
-
-**Problem:** Air pollution in Indian cities is a major health crisis; many existing forecasts are too coarse (city/region-level) or miss short-term spikes (stubble burning, inversion nights), and they rarely provide personalized, actionable alerts for vulnerable people.
-
-**Solution:** Use state-of-the-art weather & atmospheric composition forecasts (GraphCast / similar for meteorology + CAMS for chemistry & PM2.5 + fire emissions) as a **physics-informed baseline**, then train a **small, fast ML corrector** that learns local biases and micro-scale corrections (traffic, local sources, sensor quirks). Deliver 24–48 hour hyperlocal forecasts and personalized alerts (SMS/Email) through a Streamlit dashboard and an alerts engine.
+**Solution:** Use a **physics-first baseline** — Copernicus CAMS PM2.5 forecasts + ERA5 meteorology — augmented with **fire detections (NASA FIRMS)** and **ground truth sensors (OpenAQ / CPCB)**. Train a **small, fast ML corrector** that learns local biases and micro-scale corrections (traffic, local sources, sensor quirks). Deliver 24–48 hour hyperlocal forecasts and personalized SMS/Email alerts via a Streamlit dashboard and alerts engine.
 
 ---
 
-# Architecture (high-level)
+## Architecture (high-level)
 
 ```mermaid
 graph TD
   A[Data Sources]
-  A --> A1[GraphCast / Weather model -> wind, BLH, temp, humidity]
+  A --> A1[ERA5 (winds, BLH, temp, humidity, rain)]
   A --> A2[CAMS -> PM2.5 forecast, AOD, emissions]
-  A --> A3[Fire emissions (VIIRS/GLM) & OpenAQ / CPCB sensors]
-  A --> A4[User Subscriptions (location, health profile)]
+  A --> A3[NASA FIRMS -> fire counts & FRP]
+  A --> A4[OpenAQ / CPCB -> ground-truth station observations]
+  A --> A5[User Subscriptions (location, health profile)]
 
-  A1 & A2 & A3 --> B[Data Ingestion Pipeline]
+  A1 & A2 & A3 & A4 --> B[Data Ingestion Pipeline]
   B --> C[Preprocessing & Feature Store]
-  C --> D[Baseline Builder (CAMS + GraphCast fusion)]
-  D --> E[Lightweight Corrector (XGBoost / LightGBM / Tiny GRU)]
+  C --> D[Baseline Builder (CAMS + ERA5 fusion)]
+  D --> E[Lightweight Corrector (LightGBM / XGBoost / Tiny GRU)]
   E --> F[Prediction DB (24–48h forecasts)]
-  F & A4 --> G[Alert Engine (rules + personalization)]
+  F & A5 --> G[Alert Engine (rules + personalization)]
   F --> H[Streamlit Dashboard + Folium map]
-  G --> I[Notifications (Twilio, SMTP)]
+  G --> I[Notifications (Twilio / SendGrid / SMTP)]
 ```
 
 ---
 
-# Tech Stack
+## Tech Stack (final)
 
-* **Data & Baselines:** GraphCast / other high-res meteorology model (winds, BLH, humidity), Copernicus CAMS (PM2.5, AOD, emissions), VIIRS/INTEGRATED fire products for active fire counts/emissions, CPCB/OpenAQ sensor networks for ground truth.
-* **Backend / Orchestration:** Python, Airflow or Prefect (for scheduled fetch + pipeline).
-* **Feature Store / DB:** PostgreSQL / TimescaleDB / S3 + parquet for offline.
-* **Modeling:** LightGBM / XGBoost as the primary corrector. (Optionally a tiny GRU for sequence-aware corrections.)
-* **Serving & UI:** FastAPI for model endpoints, Streamlit for demo dashboard, Folium/Leaflet for map.
-* **Notifications:** Twilio for SMS, SendGrid/SMTP for email.
-* **Monitoring:** Prometheus + Grafana or a simple logging + error-rate dashboard.
+* **Data & Baselines:**
+
+  * *CAMS* — atmospheric composition and PM2.5 forecasts (baseline).
+  * *ERA5* — meteorology (winds, boundary-layer proxies, temp, humidity, precipitation).
+  * *NASA FIRMS* (VIIRS) — active fire detections & fire radiative power (FRP).
+  * *OpenAQ / CPCB* — ground-truth sensor data for training/validation.
+* **Backend / Orchestration:** Python, Prefect or Airflow (recommended for scheduled ingestion & jobs).
+* **Storage / Feature Store:** S3 + Parquet for raw/processed; PostgreSQL/TimescaleDB for user/forecast DB.
+* **Modeling:** LightGBM / XGBoost (primary); optional tiny GRU for sequence-aware corrections.
+* **Serving & UI:** FastAPI for endpoints; Streamlit for dashboard; Folium/Leaflet for maps.
+* **Notifications:** Twilio (SMS), SendGrid/SMTP (email).
+* **Monitoring:** Basic logging + Prometheus/Grafana (optional); daily model-performance dashboard.
 
 ---
 
-# Modules (revised)
+## Modules (revised and concrete)
 
 1. **Data Fetcher Module**
 
-   * Fetch CAMS PM2.5 forecasts (hourly/daily fields) and CAMS emissions/AOD.
-   * Fetch GraphCast/other weather fields (wind_u, wind_v, boundary layer height, 2m temperature, humidity, precipitation probability).
-   * Fetch VIIRS/GLM fire counts and active-fire radiative power.
-   * Ingest ground truth sensor data (CPCB / OpenAQ) and static station metadata (lat/lon, station type).
-   * Schedule: run every 6–12 hours for 0–72h forecasts.
+   * CAMS: fetch PM2.5 forecasts (0–72h), AOD, emissions (via Copernicus CDS).
+   * ERA5: fetch 10m_u, 10m_v, 2m_temperature, total_precipitation, boundary layer height, etc. (Copernicus CDS).
+   * NASA FIRMS: fetch VIIRS active-fire CSV/GeoJSON for region/time.
+   * OpenAQ / CPCB: ingest station observations (OpenAQ API = immediate; CPCB data mirrored or via WAQI if needed).
+   * Schedule: run every 6–12 hours to pick up new CAMS/ERA5 forecasts.
 
 2. **Preprocessing & Baseline Builder**
 
-   * Reproject gridded data to your city bounding box, extract the nearest grid cell or bilinear interpolate to user lat/lon.
-   * Build a **CAMS baseline**: the raw CAMS PM2.5 forecast for each grid cell/time.
-   * Add meteorological features from GraphCast: wind magnitude/direction, BLH, humidity, rainfall, temperature.
-   * Add local features: station type, elevation, day-of-week, holiday flag, recent sensor residuals.
-   * Normalize/scalers saved for deployment.
+   * Reproject gridded data and extract or bilinear-interpolate to each station lat/lon or fine grid tile.
+   * Build CAMS baseline at each station/time (CAMS_PM25_for_T).
+   * Add ERA5 meteorological features per station/time.
+   * Aggregate FIRMS into features (fire_count_Xkm, frp_sum_Xkm).
+   * Save raw + processed features in Parquet; register feature schema/version.
 
 3. **Feature Engineering**
 
-   * Residual features: `residual = observed_PM25 - CAMS_PM25` (for training).
-   * Meteorological interaction features: stagnation index = low wind & low BLH, wind convergence flags.
-   * Fire impact features: fire_count_nearby, fire_radiative_power_sum.
-   * Lag features: past 24h/48h observed PM2.5, rolling means/std.
-   * Categorical: station_id embedding or station cluster id (small one-hot or embedding).
+   * Target: `delta = observed_PM25 − CAMS_PM25`.
+   * Derived features: wind_speed, wind_dir, stagnation_index (low wind & low BLH), rolling means/std, lag features (1h, 24h), day/hour cyclical encodings, holiday flags, station metadata (type/elevation).
+   * Categorical handling: station IDs (small embedding or one-hot clusters).
+   * Persist scalers & encoders for deployment.
 
 4. **Lightweight Prediction Engine (corrector)**
 
-   * **Goal:** predict `delta = observed_PM25 - CAMS_PM25` (or directly predict a small correction factor).
-   * Best model choices for hackathon:
+   * **Goal:** predict `delta` (a small correction) for each station and forecast lead.
+   * **Recommended models (order):** LightGBM → XGBoost → Tiny GRU (if sequence matters).
+   * Train on multiple stations (transfer learning), validate on held-out station/time. Use time-series cross-validation (walk-forward).
+   * Save model artifacts (model binary, feature list, scaler, training metadata).
 
-     * **XGBoost/LightGBM** (tabular, fast, robust) — recommended baseline.
-     * **Tiny GRU** (if sequence dynamics matter), but only if you have many datapoints per station.
-   * Train on multiple stations (transfer learning) but validate on held-out station/time.
+5. **Batch Inference & Prediction DB**
 
-5. **Alert Engine**
+   * After each CAMS/ERA5 ingest, run batch inference for all stations / grid points and leads (0–72h).
+   * Compute `corrected_pm25 = cams_pm25 + delta_hat`.
+   * Store predictions per lead in Prediction DB (Postgres/TimescaleDB) or S3 (Parquet) for high-throughput serving.
 
-   * Rule: if `predicted_PM25 > threshold_per_user` then alert. Allow multi-level thresholds (100, 150, 250).
-   * Personalization: user health profile (asthma, children, elderly) raises sensitivity.
-   * Rate-limit & suppression: avoid duplicate alerts; include "all-clear" notifications.
+6. **Alert Engine**
 
-6. **Visualization**
+   * Rules: per-user or per-profile thresholds (e.g., >100, >150, >250 μg/m³).
+   * Personalization: increase sensitivity for asthma/children/elderly; multiple threshold tiers with tailored advice.
+   * Suppression: avoid duplicate alerts; implement all-clear notifications when conditions fall below thresholds.
+   * Confidence gating: only send alerts if model confidence > threshold (e.g., ensemble variance, LightGBM predictive interval).
 
-   * Streamlit dashboard with:
+7. **Visualization & UX**
 
-     * Map: color-coded hyperlocal predicted PM2.5 (tomorrow, 24–48h).
-     * Time-series: CAMS baseline vs corrected forecast vs sensors.
-     * Gauge card for "Tomorrow's Forecast" with health advisory language.
-     * Subscribe UI for SMS/Email alerts.
+   * Streamlit dashboard:
 
----
-
-# ML Model & Training (concrete)
-
-* **Objective:** minimize MAE on `delta` (or on forecasted PM2.5 if you prefer).
-* **Target variable:** `delta = Observed_PM25(t) - CAMS_PM25_forecast(t)`
-* **Features:** `[CAMS_PM25, GraphCast_wind_u, wind_v, BLH, temp, humidity, rain_prob, fire_count, fire_radiative_power, lag_obs_24h, rolling_mean_3, day_of_year_sin/cos, station_type]`
-* **Models to try (order):**
-
-  1. **LightGBM regressor** (fast training, handles missing, good SHAP explainability)
-
-     * Hyperparams: `num_leaves=31, learning_rate=0.05, n_estimators=500, early_stopping_rounds=50`
-  2. **XGBoost** (similar)
-  3. **Small GRU** (1-2 layers, 64 units) if you want sequence memory
-  4. **Ensemble**: LightGBM + small GRU blender (only if time permits)
-* **Validation:** time-series split (walk-forward). Keep final 20% of target city as holdout.
-* **Metrics to report:** MAE (µg/m³), RMSE, R², and *binary* hit-rate for >150 µg/m³ events (recall, precision).
-* **Explainability:** SHAP values per prediction to show judges why the model corrected (wind change, fire spike).
+     * Map view: color-coded corrected PM2.5 (tomorrow / 24–48h) with station overlays.
+     * Station view: time-series CAMS vs corrected vs observed.
+     * Subscribe UI: register phone/email + health profile + location.
+     * Explainability: SHAP summary / per-prediction explanation (what drove the correction).
+   * API (FastAPI): endpoints for station forecasts, point predictions (on-demand), user subscription management.
 
 ---
 
-# Implementation Steps (practical, step-by-step)
+## ML Model & Training (concrete)
 
-1. **Data Collection (Day 0)**
+* **Objective:** minimize MAE on `delta` (µg/m³). Monitor RMSE & event detection metrics.
+* **Target:** `delta = Observed_PM25(t) − CAMS_PM25_forecast(t)`
+* **Key features:**
+  `CAMS_PM25`, `ERA5_u`, `ERA5_v`, `wind_speed`, `BLH`, `2m_temp`, `humidity`, `precip_prob`, `fire_count_nearby`, `frp_sum_nearby`, `lag_obs_24h`, `rolling_mean_3`, `day_of_year_sin/cos`, `hour_of_day_sin/cos`, `station_type`.
+* **Modeling flow:**
 
-   * Download CAMS PM2.5 forecast tiles for your region (0–72h). (CAMS APIs / Copernicus).
-   * Download GraphCast or a high-res weather forecast dataset for wind/BLH/etc. (or use ERA5 if needed).
-   * Pull VIIRS fire detections for the same time window.
-   * Pull CPCB/OpenAQ station observations for training period (past 2–5 years).
+  1. Baseline: LightGBM regressor predicting `delta`. Hyperparams: `num_leaves=31`, `learning_rate=0.05`, `n_estimators=500`, `early_stopping_rounds=50`.
+  2. Evaluate on hold-out time-window; compute MAE, RMSE, R², event recall/precision for >150 µg/m³.
+  3. Optional: small GRU for sequences if large station-level data exists, or ensemble LightGBM + GRU blender.
+* **Validation:** walk-forward (time-series) splits; final 20% of target city as holdout.
+* **Explainability:** SHAP per prediction and global feature importance for judge slides.
 
-2. **Build Baseline**
+---
 
-   * For each station location and forecast lead time, extract CAMS forecast → `CAMS_PM25(t+lead)`.
-   * Align station observations with forecast lead times to compute residuals.
+## Implementation Steps (actionable)
 
-3. **Feature Engineering**
+1. **Data collection (Day 0)**
 
-   * Create meteorological features at the station lat/lon from GraphCast data for each lead time.
-   * Create binary flags for holidays/Diwali-like events (optional).
-   * Normalize features; save scaler objects.
+   * CAMS: download PM2.5 forecasts for your region (0–72h leads) via Copernicus CDS.
+   * ERA5: download required meteorology variables for the same timestamps and bounding box.
+   * FIRMS: download VIIRS/GLM active-fire data for the period of interest.
+   * OpenAQ / CPCB: pull station observations (OpenAQ API is immediate; use CPCB mirrors or WAQI token if necessary).
 
-4. **Train Corrector**
+2. **Baseline building**
 
-   * Train LightGBM to predict `delta`.
-   * Use time-series cross validation (preserve temporal order).
-   * Monitor MAE on holdout and "peak event" F1.
+   * For each station and lead, extract CAMS PM2.5 forecast and ERA5 weather features.
+   * Align with observed PM2.5 timestamps to compute `delta`.
 
-5. **Evaluation**
+3. **Feature engineering**
 
-   * Compare three curves on test set: Observed, CAMS baseline, Corrected forecast.
-   * Compute metrics and create judges' plots (actual vs baseline vs corrected, plus event confusion matrix).
+   * Build derived features and lag windows; save feature dataset (Parquet). Persist scalers/encoders.
+
+4. **Train corrector**
+
+   * Train LightGBM on `delta`. Use early stopping and walk-forward CV. Save model artifact + metadata.
+
+5. **Evaluate**
+
+   * Produce plots: Baseline vs Corrected vs Observed; event detection confusion matrix; table with MAE/RMSE/R² improvements.
 
 6. **Deploy**
 
-   * Export LightGBM model as a binary.
-   * Create a FastAPI endpoint: feed CAMS + GraphCast + station_id → returns corrected PM2.5 for 24/48h leads.
-   * Streamlit pulls predictions and displays map/time-series.
-   * Alert engine runs hourly and sends SMS/email via Twilio/SMTP.
+   * Batch inference job after each ingest to precompute corrected forecasts. Save to DB.
+   * FastAPI to serve predictions and on-demand corrections for arbitrary lat/lon.
+   * Streamlit dashboard to visualize forecasts and subscribe to alerts.
 
-7. **Monitoring & Retro-fit**
+7. **Alerts**
 
-   * Log performance per station. If errors drift, retrain weekly.
-   * Add a confidence measure (e.g., predicted_std from small ensemble) and suppress alerts when confidence is low.
+   * Hourly alert worker reads Prediction DB, applies user thresholds, sends SMS/email (Twilio/SendGrid), logs notifications.
 
----
+8. **Monitoring & retrain**
 
-# Alerting & UX (hackathon focus)
-
-* **Personalized thresholds**: allow users to set thresholds or choose a health profile.
-* **Message example:**
-
-  * *High Pollution Alert — Ahmedabad — Tomorrow (24h): PM2.5 predicted 172 µg/m³. Advice: reduce outdoor activity; mask recommended for children & elderly.*
-* **Reduce noise:** only alert if predicted PM2.5 > threshold and prediction confidence > 0.6.
+   * Retrain weekly (or daily during active fire season). Monitor daily MAE per station and set drift alerts.
 
 ---
 
-# Why this will win the hackathon
+## Alerting & UX (hackathon-focused)
 
-* **Judges look for impact & novelty.** You’ll show:
-
-  1. You used **state-of-the-art weather & atmospheric models** (GraphCast + CAMS) — shows technical maturity.
-  2. You applied a **practical ML correction layer** — efficient, explainable, and deployable within hackathon time.
-  3. You **address hyperlocal needs** (station-level corrections + personalized alerts).
-  4. You have **clear evaluation** and a guardrail (confidence, suppression) — real product thinking.
-
-**Talking points for the pitch:**
-
-* “We combine global physics-grade forecasts (CAMS/GraphCast) with a lightweight local corrector to produce hyperlocal, actionable PM2.5 alerts.”
-* “Our system corrects coarse model biases from transport and emissions using local sensor feedback and fire detections.”
-* “Fast to deploy — LightGBM corrector + FastAPI + Streamlit — results in 24–48h forecasts with substantially improved event recall.”
+* Provide personalized thresholds and health-advice text templates.
+* Example alert:
+  *High Pollution Alert — Ahmedabad — Tomorrow (24h): PM2.5 predicted 172 µg/m³. Advice: reduce outdoor activity; wearing N95 advised for children & elderly.*
+* Reduce noise: combine threshold + confidence filter + suppression window.
+* Include a one-tap “I got this” or “remind me later” flow on alerts for user control.
 
 ---
 
-# Minimal Hackathon MVP (what to build in 48 hours)
+## Minimal Hackathon MVP (48-hour)
 
-1. Data ingest: fetch CAMS PM2.5 for your city for the last 6 months + the latest map.
-2. Fetch VIIRS fire counts for same period.
-3. Pull last 6 months of station observations (CPCB/OpenAQ).
-4. Build a LightGBM corrector to predict `delta`.
-5. Make a Streamlit dashboard with:
+1. Ingest: CAMS baseline for last 6 months + latest tiles.
+2. Ingest: ERA5 weather for same period.
+3. Ingest: VIIRS fire counts (FIRMS) for same period.
+4. Ingest: OpenAQ station observations (6 months).
+5. Build training CSV: features + `delta`.
+6. Train LightGBM corrector and save model.
+7. Batch inference that computes corrected tomorrow PM2.5 for key stations.
+8. Streamlit dashboard:
 
-   * Map visualization of corrected tomorrow PM2.5.
-   * Single-station time-series comparison (observed, CAMS, corrected).
-   * Subscribe button + simulated SMS trigger (Twilio sandbox or console log).
-6. Prepare 2-minute demo script and 3 slides: Problem → Architecture → Results (include a clear metric improvement: baseline vs corrected).
-
----
-
-# Quick Implementation Checklist (copy/paste)
-
-* [ ] Get CAMS API access & download region tiles.
-* [ ] Get GraphCast/ERA5 winds + BLH (or substitute ERA5 if GraphCast not accessible).
-* [ ] Acquire VIIRS active fire data (APIs exist).
-* [ ] Pull CPCB/OpenAQ station CSVs.
-* [ ] Preprocess & align time series (forecast lead vs observation).
-* [ ] Train LightGBM corrector (save model & scalers).
-* [ ] Build FastAPI + Streamlit + Twilio integration.
-* [ ] Create pitch slides & demo notebook.
+   * Map with corrected tomorrow PM2.5.
+   * Station time-series (observed / CAMS / corrected).
+   * Simulated SMS (console log) or Twilio sandbox.
 
 ---
 
+## Quick Implementation Checklist (copy/paste)
+
+* [ ] CAMS API access + region tiles (done).
+* [ ] ERA5 downloads for your bounding box (via Copernicus CDS).
+* [ ] FIRMS (VIIRS) fire data + filtering for region.
+* [ ] OpenAQ pulls for station observations (no auth).
+* [ ] Feature engineering script (alignment, lags, derived features).
+* [ ] Train LightGBM corrector (persist model & scalers).
+* [ ] Batch inference & predictions DB (Parquet/Postgres).
+* [ ] FastAPI endpoints for forecasts & on-demand prediction.
+* [ ] Streamlit dashboard + map (Folium).
+
+
+---
+
+## Why this will win the hackathon
+
+* Combines **physics-grade baselines** (CAMS + ERA5) with a **practical, explainable ML correction** — judges see scientific rigor + product usability.
+* System is **fast to prototype** and **deployable** within the hackathon constraints.
+* Emphasize **hyperlocal impact** (station-level corrections + personalized alerts) and **responsible UX** (suppression, confidence).
+
+---
+
+## Next immediate actions (what I can do for you right now)
+
+Tell me which of these you want me to generate next and I’ll produce runnable code/templates immediately (ready to paste into your repo):
+
+* `fetch_era5.py` (CDS download script + xarray extraction to station-level CSV)
+* `make_features.py` (align CAMS, ERA5, FIRMS, OpenAQ; build training Parquet)
+* `train_corrector.py` (LightGBM training script with walk-forward split and artifact save)
+* `predict_batch.py` (batch inference job that writes `predictions_latest.parquet`)
+* Streamlit skeleton (`streamlit_app.py`) + FastAPI skeleton (`app.py`)
+* Alert worker script (`alert_worker.py`) using Twilio/SendGrid
+
+Which script should I generate first?

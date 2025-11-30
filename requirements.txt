@@ -1,0 +1,17 @@
+cdsapi
+requests
+pandas
+openaq
+lightgbm
+scikit-learn
+streamlit
+fastapi
+uvicorn
+python-dotenv
+xarray
+netCDF4
+folium
+streamlit-folium
+shap
+matplotlib
+seaborn
