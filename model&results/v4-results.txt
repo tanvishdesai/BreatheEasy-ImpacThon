@@ -1,0 +1,17 @@
+Loading global dataset...
+Training on 19 cities. Total raw rows: 27805
+Generating Sequences (this may take a moment)...
+✅ Total Training Sequences: 27539
+
+Model Architecture: Universal Physics + City Embeddings
+Training on 27140 samples (vs old 1500 samples)
+
+🚀 Commencing Universal Training...
+Epoch 5/100 | Universal Train Loss: 0.09362 | Target Val Loss: 0.14839
+Epoch 10/100 | Universal Train Loss: 0.09081 | Target Val Loss: 0.13070
+Epoch 15/100 | Universal Train Loss: 0.08989 | Target Val Loss: 0.14048
+Epoch 20/100 | Universal Train Loss: 0.09131 | Target Val Loss: 0.12617
+Early Stopping.
+Generating final unscaled plot...
+Final Real-World RMSE: 0.60 µg/m³
+Final Real-World MAE:  0.36 µg/m³

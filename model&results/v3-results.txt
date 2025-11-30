@@ -1,0 +1,9 @@
+Model Parameters: 258562
+Training Attention-Enhanced Model...
+Epoch 10/200 | Train: 0.09464 | Val: 0.09505
+Epoch 20/200 | Train: 0.06989 | Val: 0.07286
+Epoch 30/200 | Train: 0.06594 | Val: 0.07615
+Early stopping at epoch 39
+
+Final R² Score: 0.7691
+Final RMSE: 39.10

@@ -1,0 +1,35 @@
+Hybrid Model Parameters: 242113
+Starting Hybrid Training...
+Epoch 5/250 | Train: 0.08464 | Val: 0.07173
+Epoch 10/250 | Train: 0.07413 | Val: 0.06753
+Epoch 15/250 | Train: 0.06585 | Val: 0.06643
+Epoch 20/250 | Train: 0.06891 | Val: 0.06420
+Epoch 25/250 | Train: 0.06005 | Val: 0.06487
+Early stopping at epoch 29
+
+========================================
+🏆 HYBRID CNN-LSTM RESULTS (Delhi)
+========================================
+RMSE: 37.90
+MAE:  24.06
+R²:   0.7830
+
+🚀 BOOTING NUCLEAR OPTION: LSTM + XGBoost Stacking...
+Generating LSTM features...
+Stacked Train Shape: (1593, 13)
+Training XGBoost Corrector...
+[0]	validation_0-rmse:0.87126
+[100]	validation_0-rmse:0.49698
+[200]	validation_0-rmse:0.41488
+[300]	validation_0-rmse:0.40267
+[400]	validation_0-rmse:0.40002
+[500]	validation_0-rmse:0.39934
+[553]	validation_0-rmse:0.40021
+
+★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
+🏅 FINAL ENSEMBLE RESULTS (LSTM + XGBOOST)
+★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
+RMSE: 39.41
+MAE:  23.73
+R²:   0.7653
+★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★

@@ -1,0 +1,56 @@
+Loading data for Delhi...
+Data shape after engineering: (2009, 10)
+Model Parameters: 4769
+Training...
+Epoch 10/450 | Train Loss: 0.14664 | Test Loss: 0.14337
+Epoch 20/450 | Train Loss: 0.13869 | Test Loss: 0.14630
+Epoch 30/450 | Train Loss: 0.12050 | Test Loss: 0.15433
+Epoch 40/450 | Train Loss: 0.10080 | Test Loss: 0.16395
+Epoch 50/450 | Train Loss: 0.08186 | Test Loss: 0.17165
+Epoch 60/450 | Train Loss: 0.06652 | Test Loss: 0.18480
+Epoch 70/450 | Train Loss: 0.05588 | Test Loss: 0.17787
+Epoch 80/450 | Train Loss: 0.04630 | Test Loss: 0.18732
+Epoch 90/450 | Train Loss: 0.03928 | Test Loss: 0.19432
+Epoch 100/450 | Train Loss: 0.03330 | Test Loss: 0.19919
+Epoch 110/450 | Train Loss: 0.03037 | Test Loss: 0.19372
+Epoch 120/450 | Train Loss: 0.02719 | Test Loss: 0.20347
+Epoch 130/450 | Train Loss: 0.02394 | Test Loss: 0.21295
+Epoch 140/450 | Train Loss: 0.02156 | Test Loss: 0.21278
+Epoch 150/450 | Train Loss: 0.01952 | Test Loss: 0.21396
+Epoch 160/450 | Train Loss: 0.01711 | Test Loss: 0.21507
+Epoch 170/450 | Train Loss: 0.01620 | Test Loss: 0.21742
+Epoch 180/450 | Train Loss: 0.01447 | Test Loss: 0.22834
+Epoch 190/450 | Train Loss: 0.03776 | Test Loss: 0.21657
+Epoch 200/450 | Train Loss: 0.01239 | Test Loss: 0.23157
+Epoch 210/450 | Train Loss: 0.01129 | Test Loss: 0.24022
+Epoch 220/450 | Train Loss: 0.01144 | Test Loss: 0.23452
+Epoch 230/450 | Train Loss: 0.00998 | Test Loss: 0.23958
+Epoch 240/450 | Train Loss: 0.00988 | Test Loss: 0.24034
+Epoch 250/450 | Train Loss: 0.01001 | Test Loss: 0.24452
+Epoch 260/450 | Train Loss: 0.00787 | Test Loss: 0.24902
+Epoch 270/450 | Train Loss: 0.00832 | Test Loss: 0.24359
+Epoch 280/450 | Train Loss: 0.00749 | Test Loss: 0.25472
+Epoch 290/450 | Train Loss: 0.00712 | Test Loss: 0.25465
+Epoch 300/450 | Train Loss: 0.00652 | Test Loss: 0.24653
+Epoch 310/450 | Train Loss: 0.00610 | Test Loss: 0.25560
+Epoch 320/450 | Train Loss: 0.00616 | Test Loss: 0.26503
+Epoch 330/450 | Train Loss: 0.00522 | Test Loss: 0.26633
+Epoch 340/450 | Train Loss: 0.00488 | Test Loss: 0.26466
+Epoch 350/450 | Train Loss: 0.00524 | Test Loss: 0.26203
+Epoch 360/450 | Train Loss: 0.00562 | Test Loss: 0.27041
+Epoch 370/450 | Train Loss: 0.00483 | Test Loss: 0.26443
+Epoch 380/450 | Train Loss: 0.00486 | Test Loss: 0.27730
+Epoch 390/450 | Train Loss: 0.00411 | Test Loss: 0.26781
+Epoch 400/450 | Train Loss: 0.00370 | Test Loss: 0.28264
+Epoch 410/450 | Train Loss: 0.00401 | Test Loss: 0.26388
+Epoch 420/450 | Train Loss: 0.00532 | Test Loss: 0.26797
+Epoch 430/450 | Train Loss: 0.00388 | Test Loss: 0.28033
+Epoch 440/450 | Train Loss: 0.00260 | Test Loss: 0.27500
+Epoch 450/450 | Train Loss: 0.00404 | Test Loss: 0.27710
+
+==============================
+FINAL METRICS (Delhi)
+==============================
+RMSE: 51.98
+MAE:  35.29
+R²:   0.5811

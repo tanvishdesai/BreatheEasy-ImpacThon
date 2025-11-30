@@ -1,0 +1,27 @@
+oading global dataset...
+Training on 19 cities. Total raw rows: 27805
+Generating Sequences...
+
+Model Architecture: Universal Attention Expert (V5)
+Parameters: 258624
+
+🚀 Commencing V5 Training...
+Epoch 5/200 | Train Loss: 0.09759 | Val Loss: 0.13432
+Epoch 10/200 | Train Loss: 0.09142 | Val Loss: 0.13152
+Epoch 15/200 | Train Loss: 0.08920 | Val Loss: 0.12990
+Epoch 20/200 | Train Loss: 0.09222 | Val Loss: 0.12427
+Epoch 25/200 | Train Loss: 0.08743 | Val Loss: 0.12461
+Epoch 30/200 | Train Loss: 0.08891 | Val Loss: 0.12473
+Epoch 35/200 | Train Loss: 0.08709 | Val Loss: 0.12745
+Epoch 40/200 | Train Loss: 0.08853 | Val Loss: 0.14478
+Epoch 45/200 | Train Loss: 0.08970 | Val Loss: 0.13387
+Epoch 50/200 | Train Loss: 0.09078 | Val Loss: 0.12591
+Epoch 55/200 | Train Loss: 0.08754 | Val Loss: 0.12379
+Early Stopping.
+
+★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
+🏅 V5 FINAL BOSS RESULTS (Target: Delhi)
+★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
+R² Score: 0.8092
+RMSE:     0.58 µg/m³
+MAE:      0.36 µg/m³
