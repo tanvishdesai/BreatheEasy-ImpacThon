@@ -14,8 +14,16 @@ from datetime import datetime
 st.set_page_config(page_title="BreatheEasy Forecast", layout="wide")
 
 @st.cache_data(ttl=300)
-def load_predictions(path="data/predictions/forecast.csv"):
+def load_predictions(path=None):
+    if path is None:
+        # Get the directory of the current script
+        current_dir = os.path.dirname(os.path.abspath(__file__))
+        # Go up two levels to the project root (BreatheEasy)
+        project_root = os.path.dirname(os.path.dirname(current_dir))
+        path = os.path.join(project_root, 'data', 'predictions', 'forecast.csv')
+
     if not os.path.exists(path):
+        st.error(f"File not found: {path}")
         return None
     df = pd.read_csv(path, parse_dates=['utc_date'])
     return df
