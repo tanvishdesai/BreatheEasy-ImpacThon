@@ -5,6 +5,7 @@ Saves model and features list.
 """
 import os
 import joblib
+import json
 import pandas as pd
 import lightgbm as lgb
 from sklearn.metrics import mean_absolute_error, mean_squared_error
@@ -13,7 +14,7 @@ from datetime import datetime
 def train(input_file="data/processed/aligned_data.parquet", model_output="models/corrector_lgbm.pkl"):
     if not os.path.exists(input_file):
         print("Input not found:", input_file)
-        return
+        return {"error": f"Input file not found: {input_file}"}
     df = pd.read_parquet(input_file)
     df = df.sort_values('utc_date').reset_index(drop=True)
 
@@ -54,10 +55,21 @@ def train(input_file="data/processed/aligned_data.parquet", model_output="models
     rmse = mean_squared_error(y_test, y_pred, squared=False)
     print(f"Test MAE: {mae:.3f}, RMSE: {rmse:.3f}")
 
+    metrics = {
+        "mae": float(mae),
+        "rmse": float(rmse),
+        "timestamp": datetime.now().isoformat()
+    }
+
     os.makedirs(os.path.dirname(model_output), exist_ok=True)
     joblib.dump(bst, model_output)
     joblib.dump(feature_cols, os.path.join(os.path.dirname(model_output), "features.pkl"))
+
+    with open(os.path.join(os.path.dirname(model_output), "metrics.json"), "w") as f:
+        json.dump(metrics, f, indent=2)
+
     print("Saved model and feature list.")
+    return metrics
 
 if __name__ == "__main__":
     train()
