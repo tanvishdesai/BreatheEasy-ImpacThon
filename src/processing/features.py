@@ -11,7 +11,7 @@ import lightgbm as lgb
 from sklearn.metrics import mean_absolute_error, mean_squared_error
 from datetime import datetime
 
-def train(input_file="data/processed/aligned_data.parquet", model_output="models/corrector_lgbm.pkl"):
+def train(input_file=r"C:\Users\DELL\Desktop\hckton\ImpactThon\BreatheEasy\data\processed\aligned_data.parquet", model_output="models/corrector_lgbm.pkl"):
     if not os.path.exists(input_file):
         print("Input not found:", input_file)
         return {"error": f"Input file not found: {input_file}"}
